@@ -22,7 +22,7 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_TEMPERATURE,
-    # PRECISION_HALVES,
+    PRECISION_HALVES,
     PRECISION_TENTHS,
     STATE_UNKNOWN,
     UnitOfTemperature,
@@ -285,20 +285,48 @@ async def async_setup_entry(
         # missing keys are expected and not an error.
         LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
 
-    async_add_entities(
-        [
-            (
-                LuxtronikRbeCalculatedThermostat
-                if description.luxtronik_key_room_target != LuxCalculation.UNSET
-                else LuxtronikThermostat
-            )(hass, entry, coordinator, description)
+    entities = [
+        (
+            LuxtronikRbeCalculatedThermostat
+            if description.luxtronik_key_room_target != LuxCalculation.UNSET
+            else LuxtronikThermostat
+        )(hass, entry, coordinator, description)
+        for description in thermostats
+        if (
+            coordinator.entity_active(description)
+            and key_exists(coordinator.data, description.luxtronik_key)
+        )
+    ]
+
+    # Zusätzliche Klima-Entität für die Heizkurven-Parallelverschiebung
+    heating_description = next(
+        (
+            description
             for description in thermostats
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
-            )
-        ]
+            if description.key == SensorKey.HEATING
+        ),
+        None,
     )
+
+    parallel_shift_key = (
+        LuxParameter.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE
+    )
+
+    if (
+        heating_description is not None
+        and coordinator.entity_active(heating_description)
+        and key_exists(coordinator.data, parallel_shift_key)
+    ):
+        entities.append(
+            LuxtronikParallelShiftThermostat(
+                hass,
+                entry,
+                coordinator,
+                heating_description,
+            )
+        )
+
+    async_add_entities(entities)
 
 
 @dataclass
@@ -585,6 +613,121 @@ class LuxtronikThermostat(  # type: ignore  # pyright: ignore[reportIncompatible
             self._last_hvac_mode_before_preset,
         )
 
+class LuxtronikParallelShiftThermostat(LuxtronikThermostat):
+    """Climate entity for absolute heating curve parallel shift."""
+
+    OFFSET = 20.0
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        coordinator: LuxtronikCoordinator,
+        description: LuxtronikClimateDescription,
+    ) -> None:
+        """Initialize parallel shift climate entity."""
+
+        description = replace(
+            description,
+            luxtronik_key_target_temperature=(
+                LuxParameter.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE
+            ),
+            min_temp=-15.0,
+            max_temp=15.0,
+        )
+
+        super().__init__(hass, entry, coordinator, description)
+
+        self.entity_id = f"{self.entity_id}_parallel_shift"
+        self._attr_unique_id = f"{self._attr_unique_id}_parallel_shift"
+        self._attr_name = "Heizkurven-Parallelverschiebung"
+
+        self._attr_min_temp = -15.0
+        self._attr_max_temp = 15.0
+        self._attr_target_temperature_step = 0.5
+        self._attr_precision = PRECISION_HALVES
+
+        self._parallel_shift_temperature: float | None = None
+
+    @property
+    @override
+    def native_target_temperature(self) -> float | None:
+        """Return the absolute parallel shift, not P0012."""
+        return self._parallel_shift_temperature
+
+    @callback
+    def _handle_coordinator_update(
+        self,
+        data: LuxtronikCoordinatorData | None = None,
+    ) -> None:
+        """Update parallel shift from P0012 only."""
+
+        data = self.coordinator.data if data is None else data
+        if data is None:
+            return
+
+        raw_value = get_sensor_data(
+            data,
+            LuxParameter.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE,
+            warn_unset=False,
+        )
+
+        if raw_value is None:
+            raw_value = get_sensor_data(
+                self.coordinator.data,
+                LuxParameter.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE,
+                warn_unset=False,
+            )
+
+        if raw_value is not None:
+            self._parallel_shift_temperature = (
+                float(raw_value) - self.OFFSET
+            )
+
+        # Erst jetzt die Elternklasse aufrufen.
+        # Dadurch wird der korrigierte Wert veröffentlicht.
+        super()._handle_coordinator_update(data)
+
+    async def async_set_temperature(self, **kwargs: Any) -> None:
+        """Set absolute parallel shift in 0.5 degree steps."""
+
+        self.coordinator.raise_if_write_blocked()
+
+        value = float(kwargs[ATTR_TEMPERATURE])
+        value = min(15.0, max(-15.0, value))
+        value = round(value * 2) / 2
+
+        self._pending_temperature = value
+        self._parallel_shift_temperature = value
+
+        self.async_write_ha_state()
+        await self._debouncer_set_temp.async_call()
+
+    async def _async_write_temperature(self) -> None:
+        """Write absolute parallel shift to P0012."""
+
+        if self._pending_temperature is None:
+            return
+
+        key_tar = self.entity_description.luxtronik_key_target_temperature
+        value = self._pending_temperature + self.OFFSET
+
+        try:
+            data = await self.coordinator.async_write(
+                key_tar.split(".")[1],
+                value,
+            )
+        except HomeAssistantError as err:
+            LOGGER.error(
+                "Writing heating curve parallel shift failed: %s",
+                err,
+            )
+            self._pending_temperature = None
+            self._handle_coordinator_update(self.coordinator.data)
+            return
+
+        self._pending_temperature = None
+        self._handle_coordinator_update(data)
 
 def _same(a: float, b: float) -> bool:
     return abs(a - b) < 0.01
