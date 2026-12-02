@@ -41,6 +41,7 @@ _CIRCULATION_CYCLE_KEYS = frozenset(
     {SensorKey.CIRCULATION_ON_TIME, SensorKey.CIRCULATION_OFF_TIME}
 )
 
+_HEATING_PARALLEL_SHIFT_OFFSET = 20.0
 
 def _snap_circulation_cycle_minutes(value: float) -> int:
     """Round to whole minutes up to 10, and to the nearest 5 above."""
@@ -143,6 +144,8 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
             factor = self.entity_description.factor or 1
             precision = self.entity_description.native_precision
             value = float(value) * factor
+            if self.entity_description.key == SensorKey.HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE:
+                value -= _HEATING_PARALLEL_SHIFT_OFFSET
             if precision is not None:
                 value = round(value, precision)
             self._attr_native_value = value
@@ -176,6 +179,8 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
 
         if self.entity_description.factor is not None:
             value = int(value / self.entity_description.factor)
+        if self.entity_description.key == SensorKey.HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE:
+            value += _HEATING_PARALLEL_SHIFT_OFFSET
         try:
             data = await self.coordinator.async_write(
                 self.entity_description.luxtronik_key.value.split(".")[1], value
