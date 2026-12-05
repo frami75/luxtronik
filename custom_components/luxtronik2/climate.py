@@ -722,7 +722,7 @@ class LuxtronikParallelShiftThermostat(LuxtronikThermostat):
         )
         self._attr_preset_mode = PARALLEL_SHIFT_PRESET_MAPPING.get(mode)
 
-        async def async_set_preset_mode(self, preset_mode: str) -> None:
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set custom preset mode for parallel shift."""
 
         self.coordinator.raise_if_write_blocked()
