@@ -572,7 +572,7 @@
                             "756": "Netzwerkverbindung, Switch und IPAdressen prüfen. Gegebenenfalls WP-Suche erneut ausführen.",
                             "757": "Bei 3maligem Auftreten dieser Störung kann die Anlage nur vom authorisierten Servicepersonal freigeschaltet werden!",
                             "758": "Durchfluss und Vorlaufsensor prüfen",
-                            "759": "Einstellung Zweiter Wärmeerzeuger und Sicherheitstemperaturbegrenzer prüfen",
+                            "759": "Einstellung Zuheizer und Sicherheitstemperaturbegrenzer prüfen",
                             "760": "Ventilator und Verdampfer vor starkem Wind schützen",
                             "761": "Kabel/Kontakt prüfen",
                             "762": "Fühler prüfen, evtl. tauschen",
@@ -636,7 +636,7 @@
                 "state": {
                     "0": "Wärmepumpe Störung",
                     "1": "Anlagen Störung",
-                    "2": "Betriebsart Zweiter Wärmeerzeuger",
+                    "2": "Betriebsart Zuheizer",
                     "3": "EVU-Sperre",
                     "4": "",
                     "5": "Lauftabtau (nur LW-Geräte)",
@@ -672,7 +672,7 @@
                         "state": {
                             "0": "Wärmepumpe Störung",
                             "1": "Anlagen Störung",
-                            "2": "Betriebsart Zweiter Wärmeerzeuger",
+                            "2": "Betriebsart Zuheizer",
                             "3": "EVU-Sperre",
                             "4": "",
                             "5": "Lauftabtau (nur LW-Geräte)",
@@ -708,7 +708,7 @@
                         "state": {
                             "0": "Wärmepumpe Störung",
                             "1": "Anlagen Störung",
-                            "2": "Betriebsart Zweiter Wärmeerzeuger",
+                            "2": "Betriebsart Zuheizer",
                             "3": "EVU-Sperre",
                             "4": "",
                             "5": "Lauftabtau (nur LW-Geräte)",
@@ -744,7 +744,7 @@
                         "state": {
                             "0": "Wärmepumpe Störung",
                             "1": "Anlagen Störung",
-                            "2": "Betriebsart Zweiter Wärmeerzeuger",
+                            "2": "Betriebsart Zuheizer",
                             "3": "EVU-Sperre",
                             "4": "",
                             "5": "Lauftabtau (nur LW-Geräte)",
@@ -780,7 +780,7 @@
                         "state": {
                             "0": "Wärmepumpe Störung",
                             "1": "Anlagen Störung",
-                            "2": "Betriebsart Zweiter Wärmeerzeuger",
+                            "2": "Betriebsart Zuheizer",
                             "3": "EVU-Sperre",
                             "4": "",
                             "5": "Lauftabtau (nur LW-Geräte)",
@@ -855,7 +855,7 @@
                     "info_bake_out_program": "Information aus Aufheizprogramm",
                     "heating_external_energy_source": "heizen aus externer Energiequelle",
                     "domestic_water_external_energy_source": "Brauchwasser aus externer Energiequelle",
-                    "second_heat_generator_1_active": "zweiter Wärmeerzeuger 1 aktiv",
+                    "second_heat_generator_1_active": "Zuheizer 1 aktiv",
                     "fault": "Störung",
                     "compressor_heater": "Verdichter-Heizung",
                     "domestic_water_post_heating": "Warmwasser-Nachheizung",
@@ -1422,7 +1422,7 @@
                     "pv_off": "PV aus",
                     "pool_off": "Pool aus",
                     "pool_party": "Pool-Party",
-                    "pool_holidays": "Pool-Ferien"
+                    "pool_holidays": "Pool-Urlaub"
                 }
             },
             "heating_mode": {
@@ -1430,9 +1430,9 @@
                 "state": {
                     "off": "Aus",
                     "automatic": "Automatisch",
-                    "second_heatsource": "Zweiter Wärmeerzeuger",
+                    "second_heatsource": "Zuheizer",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "dhw_mode": {
@@ -1440,9 +1440,9 @@
                 "state": {
                     "off": "Aus",
                     "automatic": "Automatisch",
-                    "second_heatsource": "Zweiter Wärmeerzeuger",
+                    "second_heatsource": "Zuheizer",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "heating_mode_mk1": {
@@ -1451,7 +1451,7 @@
                     "off": "Aus",
                     "automatic": "Automatisch",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "heating_mode_mk2": {
@@ -1460,7 +1460,7 @@
                     "off": "Aus",
                     "automatic": "Automatisch",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "heating_mode_mk3": {
@@ -1469,7 +1469,7 @@
                     "off": "Aus",
                     "automatic": "Automatisch",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "ventilation_mode": {
@@ -1478,7 +1478,7 @@
                     "off": "Aus",
                     "automatic": "Automatisch",
                     "party": "Party",
-                    "holidays": "Ferien"
+                    "holidays": "Urlaub"
                 }
             },
             "smart_grid_mode": {

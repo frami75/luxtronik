@@ -103,10 +103,26 @@ HVAC_MODE_MAPPING_COOL: dict[str, str] = {
     LuxMode.automatic: HVACMode.COOL.value,
 }
 
+PRESET_AUTOMATIC = "Automatik"
+PRESET_HOLIDAY = "Urlaub"
+PRESET_HEATER = "Zuheizer"
+PRESET_PARTY = "Party"
+
+PARALLEL_SHIFT_PRESET_MAPPING: dict[str, str] = {
+    LuxMode.automatic: PRESET_AUTOMATIC,
+    LuxMode.holidays: PRESET_HOLIDAY,
+    LuxMode.second_heatsource: PRESET_HEATER,
+    LuxMode.party: PRESET_PARTY,
+}
+
+PARALLEL_SHIFT_PRESET_MODES = list(
+    PARALLEL_SHIFT_PRESET_MAPPING.values()
+)
+
 HVAC_PRESET_MAPPING: dict[str, str] = {
     LuxMode.off: PRESET_NONE,
     LuxMode.automatic: PRESET_NONE,
-    LuxMode.party: PRESET_COMFORT,
+    LuxMode.party: PRESET_PARTY,
     LuxMode.second_heatsource: PRESET_BOOST,
     LuxMode.holidays: PRESET_AWAY,
 }
@@ -117,7 +133,12 @@ THERMOSTATS_SMART: list[LuxtronikClimateDescription] = [
         hvac_modes=[HVACMode.HEAT, HVACMode.OFF],
         hvac_mode_mapping=HVAC_MODE_MAPPING_HEAT,
         hvac_action_mapping=HVAC_ACTION_MAPPING_HEAT,
-        preset_modes=[PRESET_NONE, PRESET_AWAY, PRESET_BOOST],
+        preset_modes=[
+            PRESET_NONE,
+            PRESET_AWAY,
+            PRESET_BOOST,
+            PRESET_PARTY,
+        ],
         supported_features=ClimateEntityFeature.PRESET_MODE
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
@@ -157,7 +178,12 @@ THERMOSTATS_OTHER: list[LuxtronikClimateDescription] = [
         hvac_modes=[HVACMode.HEAT, HVACMode.OFF],
         hvac_mode_mapping=HVAC_MODE_MAPPING_HEAT,
         hvac_action_mapping=HVAC_ACTION_MAPPING_HEAT,
-        preset_modes=[PRESET_NONE, PRESET_AWAY, PRESET_BOOST],
+        preset_modes=[
+            PRESET_NONE,
+            PRESET_AWAY,
+            PRESET_BOOST,
+            PRESET_PARTY,
+        ],
         supported_features=ClimateEntityFeature.PRESET_MODE
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
@@ -634,6 +660,7 @@ class LuxtronikParallelShiftThermostat(LuxtronikThermostat):
             ),
             min_temp=-15.0,
             max_temp=15.0,
+            preset_modes=PARALLEL_SHIFT_PRESET_MODES,
         )
 
         super().__init__(hass, entry, coordinator, description)
@@ -656,11 +683,12 @@ class LuxtronikParallelShiftThermostat(LuxtronikThermostat):
         return self._parallel_shift_temperature
 
     @callback
+    @override
     def _handle_coordinator_update(
         self,
         data: LuxtronikCoordinatorData | None = None,
     ) -> None:
-        """Update parallel shift from P0012 only."""
+        """Update parallel shift and its custom preset labels."""
 
         data = self.coordinator.data if data is None else data
         if data is None:
@@ -684,9 +712,40 @@ class LuxtronikParallelShiftThermostat(LuxtronikThermostat):
                 float(raw_value) - self.OFFSET
             )
 
-        # Erst jetzt die Elternklasse aufrufen.
-        # Dadurch wird der korrigierte Wert veröffentlicht.
+        # Erst die allgemeinen Climate-Daten aktualisieren.
         super()._handle_coordinator_update(data)
+
+        # Danach die Preset-Anzeige nur für diese Entität anpassen.
+        mode = get_sensor_data(
+            data,
+            self.entity_description.luxtronik_key.value,
+        )
+        self._attr_preset_mode = PARALLEL_SHIFT_PRESET_MAPPING.get(mode)
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Set custom preset mode for parallel shift."""
+
+        self.coordinator.raise_if_write_blocked()
+
+        self._attr_preset_mode = preset_mode
+
+        if preset_mode == PRESET_AUTOMATIC:
+            lux_mode = LuxMode.automatic
+            self._last_hvac_mode_before_preset = None
+        else:
+            lux_mode = next(
+                k
+                for k, v in PARALLEL_SHIFT_PRESET_MAPPING.items()
+                if v == preset_mode
+            )
+
+            if self._last_hvac_mode_before_preset is None:
+                self._last_hvac_mode_before_preset = get_sensor_data(
+                    self.coordinator.data,
+                    self.entity_description.luxtronik_key,
+                )
+
+        await self._async_set_lux_mode(lux_mode)
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set absolute parallel shift in 0.5 degree steps."""
