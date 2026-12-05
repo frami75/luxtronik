@@ -103,10 +103,12 @@ HVAC_MODE_MAPPING_COOL: dict[str, str] = {
     LuxMode.automatic: HVACMode.COOL.value,
 }
 
+PRESET_PARTY = "Party"
+
 HVAC_PRESET_MAPPING: dict[str, str] = {
     LuxMode.off: PRESET_NONE,
     LuxMode.automatic: PRESET_NONE,
-    LuxMode.party: PRESET_COMFORT,
+    LuxMode.party: PRESET_PARTY,
     LuxMode.second_heatsource: PRESET_BOOST,
     LuxMode.holidays: PRESET_AWAY,
 }
@@ -117,7 +119,12 @@ THERMOSTATS_SMART: list[LuxtronikClimateDescription] = [
         hvac_modes=[HVACMode.HEAT, HVACMode.OFF],
         hvac_mode_mapping=HVAC_MODE_MAPPING_HEAT,
         hvac_action_mapping=HVAC_ACTION_MAPPING_HEAT,
-        preset_modes=[PRESET_NONE, PRESET_AWAY, PRESET_BOOST],
+        preset_modes=[
+            PRESET_NONE,
+            PRESET_AWAY,
+            PRESET_BOOST,
+            PRESET_PARTY,
+        ],
         supported_features=ClimateEntityFeature.PRESET_MODE
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
@@ -157,7 +164,12 @@ THERMOSTATS_OTHER: list[LuxtronikClimateDescription] = [
         hvac_modes=[HVACMode.HEAT, HVACMode.OFF],
         hvac_mode_mapping=HVAC_MODE_MAPPING_HEAT,
         hvac_action_mapping=HVAC_ACTION_MAPPING_HEAT,
-        preset_modes=[PRESET_NONE, PRESET_AWAY, PRESET_BOOST],
+        preset_modes=[
+            PRESET_NONE,
+            PRESET_AWAY,
+            PRESET_BOOST,
+            PRESET_PARTY,
+        ],
         supported_features=ClimateEntityFeature.PRESET_MODE
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
